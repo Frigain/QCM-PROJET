@@ -1,0 +1,186 @@
+{% extends "qcm_app/base.html" %}
+{% load static %}
+
+{% block title %}Inscription{% endblock %}
+
+{% block content %}
+<div class="login-container">
+
+  <!-- Image ronde au-dessus de la carte -->
+  <div class="login-image-wrapper">
+    <img src="{% static 'login6.gif' %}" alt="Avatar" class="login-image">
+  </div>
+
+  <div class="login-card">
+    <h2 class="login-title">Créer un compte</h2>
+
+    <!-- Affichage des erreurs -->
+    {% if form.errors %}
+      <div class="error-message">
+        <ul>
+          {% for field in form %}
+            {% for error in field.errors %}
+              <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+            {% endfor %}
+          {% endfor %}
+          {% for error in form.non_field_errors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <form method="post" class="login-form">
+      {% csrf_token %}
+
+      <!-- Username -->
+      <div class="form-group input-icon">
+        <i class="fa fa-user icon-left"></i>
+        {{ form.username }}
+      </div>
+
+      <!-- Password -->
+      <div class="form-group input-icon">
+        <i class="fa fa-lock icon-left"></i>
+        {{ form.password1 }}
+        <i class="fa fa-eye icon-right toggle-password"></i>
+      </div>
+
+      <!-- Confirm Password -->
+      <div class="form-group input-icon">
+        <i class="fa fa-lock icon-left"></i>
+        {{ form.password2 }}
+        <i class="fa fa-eye icon-right toggle-password"></i>
+      </div>
+
+      <button type="submit" class="btn-login">S'inscrire</button>
+    </form>
+
+    <div class="login-footer">
+      <p>Vous avez déjà un compte ? <a href="{% url 'qcm_app:login' %}">Connexion</a></p>
+    </div>
+  </div>
+
+  <!-- Loader overlay -->
+  <div id="loader-overlay">
+    <div class="spinner"></div>
+  </div>
+</div>
+
+<!-- Mobile menu -->
+<div class="mobile-nav" id="mobileNav">
+  <a href="{% url 'qcm_app:quiz_list' %}"><i class="fa-solid fa-home"></i> Accueil</a>
+
+  {% if user.is_authenticated %}
+    <form method="post" action="{% url 'qcm_app:logout' %}">
+      {% csrf_token %}
+      <button type="submit"><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</button>
+    </form>
+  {% else %}
+    <a href="{% url 'qcm_app:login' %}"><i class="fa-solid fa-right-to-bracket"></i> Connexion</a>
+    <a href="{% url 'qcm_app:signup' %}"><i class="fa-solid fa-user-plus"></i> Créer un compte</a>
+  {% endif %}
+</div>
+
+<div class="overlay" id="overlay"></div>
+{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" />
+
+<style>
+/* --- Garde tout le CSS existant pour login/inscription --- */
+.login-container { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 50vh; background: linear-gradient(180deg, #eef2ff 0%, #f6f8fb 100%); padding: 10px; }
+.login-image-wrapper { margin-bottom: 20px; text-align: center; }
+.login-image { width: 100px; height: 100px; object-fit: cover; border-radius: 50%; border: 3px solid #4f46e5; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.login-card { background: #fff; padding: 25px 30px; max-width: 400px; width: 100%; border-radius: 12px; box-shadow: 0 8px 20px rgba(15,23,42,0.08); transition: transform 0.3s ease, box-shadow 0.3s ease; }
+.login-card:hover { transform: translateY(-4px); box-shadow: 0 16px 35px rgba(15,23,42,0.2); }
+.login-title { text-align: center; font-size: 1.8rem; font-weight: 700; color: #4f46e5; margin-bottom: 20px; }
+.error-message { background: #fee2e2; color: #b91c1c; padding: 10px 14px; border-radius: 8px; margin-bottom: 15px; font-weight: 500; }
+.error-message ul { list-style: none; padding-left: 0; margin: 0; }
+.form-group { position: relative; margin-bottom: 18px; }
+.form-group input { width: 100%; padding: 12px 12px 12px 38px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 1rem; transition: all 0.3s ease; }
+.form-group input:focus { border-color: #4f46e5; box-shadow: 0 0 0 2px rgba(79,70,229,0.2); outline: none; }
+.input-icon i { position: absolute; top: 50%; transform: translateY(-50%); color: #1d60e6; font-size: 1rem; }
+.icon-left { left: 10px; }
+.icon-right { right: 10px; cursor: pointer; }
+.toggle-password:hover { color: #4338ca; }
+.btn-login { width: 100%; padding: 12px 15px; background-color: #4f46e5; color: #fff; border: none; border-radius: 10px; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease; }
+.btn-login:hover { background-color: #4338ca; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(79,70,229,0.3); }
+.login-footer { margin-top: 15px; text-align: center; font-size: 0.95rem; }
+.login-footer a { color: #4f46e5; font-weight: 500; text-decoration: none; }
+.login-footer a:hover { text-decoration: underline; }
+#loader-overlay { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(255,255,255,0.7); z-index: 9999; justify-content: center; align-items: center; }
+.spinner { border: 6px solid #f3f3f3; border-top: 6px solid #4f46e5; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; }
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+/* --- Mobile nav --- */
+.mobile-nav { position: fixed; top: 0; left: 0; width: 260px; height: 100%; background-color: #fff; box-shadow: 4px 0 20px rgba(0,0,0,0.15); display: flex; flex-direction: column; padding: 20px; gap: 15px; transform: translateX(-100%); opacity: 0; transition: transform .35s ease, opacity .35s ease; z-index: 3000; }
+.mobile-nav.active { transform: translateX(0); opacity: 1; }
+.mobile-nav a, .mobile-nav form button { color: #4f46e5; text-decoration: none; padding: 10px; border-radius: 8px; font-weight: 500; width: 100%; text-align: left; }
+.mobile-nav a:hover, .mobile-nav form button:hover { background-color: #4f46e5; color:#fff; }
+.overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.4); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s ease; z-index: 2500; }
+.overlay.active { opacity: 1; visibility: visible; }
+.menu-toggle { display: none; position: fixed; top:15px; right:15px; background:none; border:none; font-size:1.9rem; cursor:pointer; z-index: 4000; }
+@media (max-width:768px){ .menu-toggle { display:block; } }
+@media (max-width: 480px) { .login-image { width: 80px; height: 80px; } .login-card { padding: 20px; } .form-group input { padding: 10px 10px 10px 35px; } .input-icon i { font-size: 0.9rem; } }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+
+  // --- Menu burger + overlay ---
+  const menuBtn = document.createElement('button');
+  menuBtn.className = 'menu-toggle';
+  menuBtn.innerHTML = '<i class="fa-solid fa-bars"></i>';
+  document.body.appendChild(menuBtn);
+
+  const mobileNav = document.getElementById('mobileNav');
+  const overlay = document.getElementById('overlay');
+
+  menuBtn.addEventListener("click", function() {
+    const isOpen = mobileNav.classList.toggle("active");
+    overlay.classList.toggle("active", isOpen);
+    const icon = menuBtn.querySelector("i");
+    icon.classList.toggle("fa-bars", !isOpen);
+    icon.classList.toggle("fa-xmark", isOpen);
+    document.body.style.overflow = isOpen ? "hidden" : "auto";
+  });
+
+  overlay.addEventListener("click", function() {
+    mobileNav.classList.remove("active");
+    overlay.classList.remove("active");
+    const icon = menuBtn.querySelector("i");
+    icon.classList.add("fa-bars");
+    icon.classList.remove("fa-xmark");
+    document.body.style.overflow = "auto";
+  });
+
+  // --- Toggle password ---
+  const toggles = document.querySelectorAll(".toggle-password");
+  toggles.forEach(toggle => {
+    toggle.addEventListener("click", function() {
+      const input = this.previousElementSibling;
+      if(input.type === "password"){
+        input.type = "text";
+        this.classList.remove("fa-eye");
+        this.classList.add("fa-eye-slash");
+      } else {
+        input.type = "password";
+        this.classList.remove("fa-eye-slash");
+        this.classList.add("fa-eye");
+      }
+    });
+  });
+
+  // --- Loader au submit ---
+  const signupForm = document.querySelector(".login-form");
+  signupForm.addEventListener("submit", function() {
+    document.getElementById("loader-overlay").style.display = "flex";
+  });
+});
+</script>
+{% endblock %}
+ 

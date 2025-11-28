@@ -1,0 +1,88 @@
+{% extends "qcm_app/base.html" %}
+
+{% block title %}Liste des Quiz{% endblock %}
+
+{% block content %}
+<div class="container">
+  <header class="page-header">
+    <h3 style="color: #62036b;">Apprendre, c’est progresser</h3>
+    <p class="subtitle">Sélectionnez un quiz pour commencer à tester vos connaissances.</p>
+  </header>
+
+  <div class="quiz-grid">
+    {% for quiz in quizzes %}
+    <div class="quiz-card">
+      <h4 class="quiz-title">{{ quiz.title }}</h4>
+      <p class="quiz-description">{{ quiz.description|default:"Un quiz pour tester vos connaissances" }}</p>
+      <div class="quiz-info">
+        <span>{{ quiz.questions.count }} Question{% if quiz.questions.count > 1 %}s{% endif %}</span>
+      </div>
+      <a href="{% url 'qcm_app:quiz_detail' quiz.pk %}" class="btn-start">Commencer</a>
+    </div>
+    {% empty %}
+    <p>Aucun quiz disponible pour le moment.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+/* --- Container --- */
+.container {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* --- Header --- */
+.page-header { text-align: center; margin-bottom: 30px; }
+.page-header h1 { font-size: 2rem; color: #62036b; margin-bottom: 8px; }
+.page-header .subtitle { color: #6b7280; font-size: 1rem; }
+
+/* --- Quiz grid --- */
+.quiz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+
+/* --- Quiz card --- */
+.quiz-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(15,23,42,0.08);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.quiz-card:hover { transform: translateY(-4px); box-shadow: 0 12px 25px rgba(15,23,42,0.15); }
+
+.quiz-title { font-size: 1.3rem; font-weight: 600; color: #62036b; margin-bottom: 10px; }
+.quiz-description { color: #374151; font-size: 0.95rem; flex-grow: 1; margin-bottom: 12px; }
+.quiz-info { font-size: 0.85rem; color: #6b7280; margin-bottom: 15px; }
+
+/* --- Button --- */
+.btn-start {
+  text-align: center;
+  display: inline-block;
+  padding: 10px 15px;
+  background-color: #62036b;
+  color: #fff;
+  font-weight: 600;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+.btn-start:hover {
+  background-color: #4338ca;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(79,70,229,0.3);
+}
+
+/* --- Responsive --- */
+@media (max-width: 480px) {
+  .page-header h1 { font-size: 1.6rem; }
+  .quiz-card { padding: 15px; }
+}
+</style>
+{% endblock %}

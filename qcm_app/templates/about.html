@@ -1,0 +1,29 @@
+{% extends "qcm_app/base.html" %}
+{% load static %}
+
+{% block title %}À propos{% endblock %}
+
+{% block content %}
+<div style="display:flex; flex-wrap:wrap; align-items:center; gap:30px; margin-top:30px;">
+
+  <!-- Image -->
+  <div style="flex:1; min-width:280px; text-align:center;">
+    <img src="{% static 'portrait6.jpg' %}" 
+         alt="SmartQuiz" 
+         style="max-width:100%; height:auto; border-radius:16px; box-shadow:0 6px 20px rgba(0,0,0,0.1);">
+  </div>
+
+  <!-- Texte avec encadré -->
+  <div style="flex:1; min-width:280px; background-color:#eef2ff; padding:20px 20px; border-radius:16px; box-shadow:0 4px 12px rgba(0,0,0,0.05);">
+    <h2 style="color:#4f46e5; margin-bottom:15px;">À propos de Yekola-Quiz</h2>
+    <p style="margin-bottom:15px; line-height:1.6; ">
+      Yekola-Quiz est une plateforme conçue pour rendre l’apprentissage et l’évaluation plus simples et interactifs. Elle permet aux utilisateurs de répondre à des QCM en ligne, de suivre leurs progrès et de gérer leur compte en toute sécurité.
+    </p>
+    <p style="margin-bottom:0; line-height:1.6;">
+      Avec une interface intuitive et responsive, Yekola-Quiz offre une expérience fluide, que vous soyez sur ordinateur ou sur mobile. Son objectif est de combiner performance, sécurité et simplicité pour rendre l’apprentissage accessible à tous.
+    </p>
+    
+  </div>
+
+</div>
+{% endblock %}

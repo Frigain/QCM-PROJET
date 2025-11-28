@@ -1,0 +1,282 @@
+{% extends "qcm_app/base.html" %}
+
+{% block title %}Quiz {{ quiz.title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+/* --- Container --- */
+.quiz-container {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.quiz-container h3 {
+  font-size: 1.8rem;
+  color: #62036b;
+  margin-bottom: 20px;
+}
+
+/* --- Quiz Cards --- */
+.quiz-cards-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.quiz-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(15,23,42,0.08);
+  padding: 20px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.quiz-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 25px rgba(15,23,42,0.15);
+}
+
+.quiz-question { font-weight: 600; margin-bottom: 10px; }
+.quiz-choice { display: block; margin: 5px 0; cursor: pointer; }
+
+.correct {
+  color: #065f46;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.wrong {
+  color: #9f1239;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.btn-check {
+  margin-top: 15px;
+  padding: 10px 15px;
+  border: none;
+  border-radius: 8px;
+  background-color: #4f46e5;
+  color: #fff;
+  cursor: pointer;
+}
+
+.score-summary {
+  margin-top: 15px;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* --- Controls Card --- */
+.controls-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(15,23,42,0.06);
+  margin-top: 20px;
+}
+
+/* --- Responsive --- */
+@media (max-width: 600px) {
+  .quiz-card { padding: 15px; }
+  .controls-card { flex-direction: column; gap: 10px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="quiz-container">
+  <h3>{{ quiz.title }}</h3>
+  <div id="quizzes"></div>
+
+  <div class="card controls-card">
+    <button id="resetAll" class="alt btn btn-primary">Effacer mes données</button>
+    <div id="history" class="small"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}  <!-- Garde le JS du menu burger et overlay -->
+
+<script>
+// Fonction pour échapper les caractères HTML
+function escapeHtml(text) {
+  return text.replace(/&/g, "&amp;")
+             .replace(/</g, "&lt;")
+             .replace(/>/g, "&gt;")
+             .replace(/"/g, "&quot;")
+             .replace(/'/g, "&#039;");
+}
+
+// Données du quiz
+const quizzes = [
+  {
+    id: '{{ quiz.id }}',
+    title: '{{ quiz.title|escapejs }}',
+    questions: [
+      {% for question in quiz.questions.all %}
+      {
+        q: "{{ question.text|escapejs }}",
+        choices: [
+          {% for choice in question.choices.all %}
+            "{{ choice.text|escapejs }}"{% if not forloop.last %},{% endif %}
+          {% endfor %}
+        ],
+        correct: [
+          {% for choice in question.choices.all %}
+            {% if choice.is_correct %}{{ forloop.counter0 }}{% if not forloop.last %},{% endif %}{% endif %}
+          {% endfor %}
+        ]
+      }{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    ]
+  }
+];
+
+// Création des cards
+function createQuizBlock(qz){
+  const container = document.createElement('div');
+  container.className = 'quiz-cards-container';
+
+  qz.questions.forEach((item, idx)=>{
+    const qnum = idx+1;
+    const card = document.createElement('div');
+    card.className = 'quiz-card';
+
+    const title = document.createElement('div');
+    title.className = 'quiz-question';
+    title.textContent = `${qnum}. ${item.q}`;
+    card.appendChild(title);
+
+    item.choices.forEach((ch,j)=>{
+      const label = document.createElement('label');
+      label.className = 'quiz-choice';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = `q${qnum}`;
+      radio.value = j;
+      label.appendChild(radio);
+      label.appendChild(document.createTextNode(` ${String.fromCharCode(97+j)}. ${ch}`));
+      card.appendChild(label);
+    });
+
+    const scoreDiv = document.createElement('div');
+    scoreDiv.className='score';
+    card.appendChild(scoreDiv);
+
+    const resultDiv = document.createElement('div');
+    resultDiv.className='result';
+    card.appendChild(resultDiv);
+
+    container.appendChild(card);
+  });
+
+  const btnCheck = document.createElement('button');
+  btnCheck.textContent='Vérifier';
+  btnCheck.className='btn-check';
+  btnCheck.addEventListener('click',()=>checkQuiz(qz));
+  container.appendChild(btnCheck);
+
+  return container;
+}
+
+// Rendu
+function render(){
+  const container = document.getElementById('quizzes');
+  container.innerHTML='';
+  quizzes.forEach(q=>{
+    container.appendChild(createQuizBlock(q));
+  });
+  loadHistory();
+}
+
+// Vérification
+function checkQuiz(qz){
+  let hits=0, total=qz.questions.length;
+  const cards = document.querySelectorAll('.quiz-card');
+
+  qz.questions.forEach((q,idx)=>{
+    const card = cards[idx];
+    const selected = card.querySelector(`input[name="q${idx+1}"]:checked`);
+    const resultDiv = card.querySelector('.result');
+    resultDiv.innerHTML='';
+
+    if(!selected){
+      resultDiv.innerHTML = `<span class="wrong"><i class="fa fa-times-circle"></i> Question ${idx+1}: non répondue (Réponse: ${q.correct.map(c=>String.fromCharCode(97+c)).join(',')})</span>`;
+    }
+    else if(q.correct.includes(parseInt(selected.value))){
+      hits++;
+      resultDiv.innerHTML = `<span class="correct"><i class="fa fa-check-circle"></i> Question ${idx+1}: Correct — Bravo {{ user.username }}!</span>`;
+    }
+    else{
+      resultDiv.innerHTML = `<span class="wrong"><i class="fa fa-times-circle"></i> Question ${idx+1}: Incorrect — ta réponse: ${String.fromCharCode(97+parseInt(selected.value))} / bonne réponse: ${q.correct.map(c=>String.fromCharCode(97+c)).join(',')}</span>`;
+    }
+  });
+
+  const percent = Math.round((hits/total)*100);
+  const summary = document.createElement('div');
+  summary.className='score-summary';
+  summary.innerHTML=`<strong>Score : ${hits} / ${total} — ${percent}%</strong>`;
+  document.getElementById('quizzes').appendChild(summary);
+
+  saveAttempt(qz.id, hits, total);
+  saveAttemptToDB(qz.id);
+  loadHistory();
+}
+
+// Reset
+function resetForm(){
+  document.querySelectorAll('input[type=radio]').forEach(i=>i.checked=false);
+  document.querySelectorAll('.result').forEach(r=>r.innerHTML='');
+  document.querySelectorAll('.score-summary').forEach(s=>s.remove());
+}
+
+// Historique local
+function saveAttempt(quizId,hits,total){
+  const key='qcm_attempts';
+  const data=JSON.parse(localStorage.getItem(key)||'[]');
+  data.push({quiz:quizId,hits,total,date:new Date().toISOString()});
+  if(data.length>50) data.splice(0,data.length-50);
+  localStorage.setItem(key,JSON.stringify(data));
+}
+
+function loadHistory(){
+  const data=JSON.parse(localStorage.getItem('qcm_attempts')||'[]');
+  const hist=document.getElementById('history'); if(!hist) return;
+  if(data.length===0){ hist.textContent='Aucune tentative enregistrée.'; return;}
+  const last=data.slice(-5).reverse();
+  hist.innerHTML='Dernières tentatives : '+last.map(d=>`${d.quiz} ${d.hits}/${d.total} (${new Date(d.date).toLocaleString()})`).join(' | ');
+}
+
+// AJAX vers Django
+function saveAttemptToDB(quizId){
+  const csrfToken = '{{ csrf_token }}';
+  const formData = new FormData();
+  formData.append('quiz_id', quizId);
+  fetch("{% url 'qcm_app:submit_quiz' quiz.id %}", {
+    method:'POST',
+    headers:{ 'X-CSRFToken': csrfToken },
+    body: formData
+  }).then(resp=>resp.json()).then(data=>console.log("Score sauvegardé en DB", data));
+}
+
+// Reset global
+document.getElementById('resetAll').addEventListener('click',()=>{
+  if(confirm('Effacer toutes les données locales ?')){
+    localStorage.removeItem('qcm_attempts');
+    loadHistory();
+    resetForm();
+  }
+});
+
+render();
+</script>
+{% endblock %}

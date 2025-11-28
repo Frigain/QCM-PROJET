@@ -1,0 +1,16 @@
+{% extends "qcm_app/base.html" %}
+{% block title %}Mes Résultats{% endblock %}
+{% block content %}
+<h2>Mes résultats</h2>
+<table border="1" cellpadding="8">
+<tr><th>Quiz</th><th>Score</th><th>Total</th><th>Date</th></tr>
+{% for res in results %}
+<tr>
+  <td>{{ res.quiz.title }}</td>
+  <td>{{ res.score }}</td>
+  <td>{{ res.total }}</td>
+  <td>{{ res.date }}</td>
+</tr>
+{% endfor %}
+</table>
+{% endblock %}
